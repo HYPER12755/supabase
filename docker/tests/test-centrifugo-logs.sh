@@ -13,7 +13,7 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 VECTOR_DIR="$SCRIPT_DIR/../volumes/logs"
-VECTOR_IMAGE="timberio/vector:0.53.0-alpine"
+VECTOR_IMAGE="timberio/vector:0.62.0-alpine"
 LOGFLARE_SOURCE="centrifugo.logs.prod"
 
 if ! command -v docker >/dev/null 2>&1; then

@@ -2,6 +2,18 @@
 
 ## 2026-12-15
 - centrifugo/centrifugo:v6.10.6 (prev centrifugo/centrifugo:v6.10.3; Centrifugo beta overlay only; fixes GHSA-3r6c-vgv7-h9mr where `client.allowed_origins` was not enforced on HTTP connection endpoints, and is built with Go 1.27.5)
+- supabase/studio:2026.11.30-sha-2135b29 (prev supabase/studio:2026.11.02-sha-a05e7ec)
+- supabase/gotrue:v2.199.0 (prev supabase/gotrue:v2.197.0)
+- supabase/realtime:v2.177.1 (prev supabase/realtime:v2.148.3)
+- supabase/storage-api:v1.98.7 (prev supabase/storage-api:v1.89.12)
+- ghcr.io/imgproxy/imgproxy:v4.0.25 (prev darthsim/imgproxy:v4.0.21; image moved from Docker Hub to GHCR)
+- supabase/supavisor:2.10.2 (prev supabase/supavisor:2.9.13)
+- supabase/logflare:1.56.0 (prev supabase/logflare:1.50.15)
+- supabase/postgres-meta:v0.100.1 (prev supabase/postgres-meta:v0.100.0)
+- supabase/edge-runtime:v1.79.2 (prev supabase/edge-runtime:v1.77.9)
+- timberio/vector:0.62.0-alpine (prev timberio/vector:0.53.0-alpine; logs overlay only)
+- rustfs/rustfs:1.0.6 (prev rustfs/rustfs:1.0.4; S3 overlay only)
+- jonasal/nginx-certbot:6.2.0-nginx1.31.10 (prev jonasal/nginx-certbot:6.2.0-nginx1.31.8; HTTPS overlay only)
 
 ## 2026-11-30
 - supabase/studio:2026.11.30-sha-2135b29 (prev supabase/studio:2026.11.23-sha-4a73166)
