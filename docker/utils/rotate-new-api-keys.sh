@@ -18,6 +18,8 @@
 
 set -e
 
+umask 077
+
 #   --update-env           write .env without asking
 #   no flag, terminal      ask first, write on "y"
 #   no flag, no terminal   exit 1
@@ -123,3 +125,10 @@ for var in SUPABASE_PUBLISHABLE_KEY SUPABASE_SECRET_KEY; do
     fi
 done
 rm -f .env.tmp
+
+if [ -f .env ]; then
+    chmod 600 .env
+fi
+if [ -f .env.old ]; then
+    chmod 600 .env.old
+fi

@@ -18,6 +18,8 @@
 
 set -e
 
+umask 077
+
 #   --update-env           write .env without asking
 #   no flag, terminal      ask first, write on "y"
 #   no flag, no terminal   exit 1
@@ -140,3 +142,10 @@ sed \
     -e "s|^POSTGRES_PASSWORD=.*$|POSTGRES_PASSWORD=${postgres_password}|" \
     -e "s|^DASHBOARD_PASSWORD=.*$|DASHBOARD_PASSWORD=${dashboard_password}|" \
     .env
+
+if [ -f .env ]; then
+    chmod 600 .env
+fi
+if [ -f .env.old ]; then
+    chmod 600 .env.old
+fi

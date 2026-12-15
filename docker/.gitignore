@@ -15,6 +15,8 @@ volumes/functions/hello/**
 *.bak
 *.bak.*
 *.tmp
+.env.centrifugo
+.env.centrifugo-scale
 test.http
 docker-compose.override.yml
 .supabase-version

@@ -397,6 +397,7 @@ if ! cp -rf "$SRC_DIR/." "$target/"; then
 fi
 if [ -f "$target/.env.example" ] && [ ! -f "$target/.env" ]; then
     cp "$target/.env.example" "$target/.env"
+    chmod 600 "$target/.env"
 fi
 
 cd "$target"
@@ -449,6 +450,11 @@ sh utils/generate-keys.sh --update-env
 log "Generating asymmetric key pair and opaque API keys"
 sh utils/add-new-auth-keys.sh --update-env
 rm -f .env.old
+
+# Secret generators use sed backups; keep the final file private and remove
+# the transient plaintext backups from the project directory.
+chmod 600 .env
+rm -f .env.old docker-compose.yml.old
 
 write_version_stamp "$RESOLVED_REF"
 

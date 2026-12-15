@@ -70,6 +70,7 @@ confirm
 if [ -f ".env" ] || [ -L ".env" ]; then
     echo "Renaming existing .env file to .env.old"
     mv .env .env.old
+    chmod 600 .env.old
 else
     echo "No .env file found."
 fi
@@ -77,6 +78,7 @@ fi
 if [ -f ".env.example" ]; then
     echo "===> Copying .env.example to .env"
     cp .env.example .env
+    chmod 600 .env
 else
     echo "No .env.example found, can't restore .env to default values."
 fi

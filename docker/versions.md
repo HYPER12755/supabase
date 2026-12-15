@@ -1,5 +1,8 @@
 # Docker image version updates in docker-compose.yml
 
+## 2026-12-15
+- centrifugo/centrifugo:v6.10.6 (prev centrifugo/centrifugo:v6.10.3; Centrifugo beta overlay only; fixes GHSA-3r6c-vgv7-h9mr where `client.allowed_origins` was not enforced on HTTP connection endpoints, and is built with Go 1.27.5)
+
 ## 2026-11-30
 - supabase/studio:2026.11.30-sha-2135b29 (prev supabase/studio:2026.11.23-sha-4a73166)
 - supabase/gotrue:v2.199.0 (prev supabase/gotrue:v2.198.0)
@@ -25,6 +28,9 @@
 - rustfs/rustfs:1.0.6 (prev rustfs/rustfs:1.0.4)
 - timberio/vector:0.62.0-alpine (prev timberio/vector:0.53.0-alpine)
 
+## 2026-11-10
+- centrifugo/centrifugo:v6.10.3 (prev centrifugo/centrifugo:v6.10.2; Centrifugo beta overlay only)
+
 ## 2026-11-05
 - supabase/studio:2026.11.02-sha-a05e7ec (prev supabase/studio:2026.10.12-sha-3699278)
 - envoyproxy/envoy:v1.39.6 (prev envoyproxy/envoy:v1.39.1)
@@ -34,6 +40,20 @@
 - supabase/edge-runtime:v1.77.9 (prev supabase/edge-runtime:v1.77.4)
 - jonasal/nginx-certbot:6.2.0-nginx1.31.8 (prev jonasal/nginx-certbot:6.2.0-nginx1.31.6)
 - rustfs/rustfs:1.0.4 (prev rustfs/rustfs:1.0.1)
+
+## 2026-11-03
+- redis:7.4.2-alpine (new; Centrifugo beta scale/HA overlays only)
+- haproxy:3.0.5-alpine (new; Centrifugo beta HA overlay only)
+
+## 2026-11-02
+- supabase/centrifugo-outbox:0.1.0 (new; Centrifugo beta overlay only; node:22.23.4-alpine base)
+
+## 2026-11-01
+- node:22.23.4-alpine (new; centrifugo-auth build base)
+- supabase/centrifugo-auth:0.1.0 (new; Centrifugo beta overlay only)
+
+## 2026-10-31
+- centrifugo/centrifugo:v6.10.2 (new; Centrifugo beta overlay only)
 
 ## 2026-10-16
 - supabase/studio:2026.10.12-sha-3699278 (prev supabase/studio:2026.09.07-sha-7996410)

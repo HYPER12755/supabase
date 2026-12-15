@@ -20,6 +20,8 @@
 
 set -e
 
+umask 077
+
 #   --update-env           write .env without asking
 #   no flag, terminal      ask first, write on "y"
 #   no flag, no terminal   exit 1
@@ -231,4 +233,11 @@ if grep -q '^[ ]*GOTRUE_JWT_KEYS:' docker-compose.yml && \
     echo "Done."
 else
     echo "Warning: could not edit docker-compose.yml. Uncomment auth configuration manually."
+fi
+
+if [ -f .env ]; then
+    chmod 600 .env
+fi
+if [ -f .env.old ]; then
+    chmod 600 .env.old
 fi
