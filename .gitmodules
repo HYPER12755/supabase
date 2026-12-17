@@ -1,0 +1,64 @@
+[submodule "services/auth"]
+	path = services/auth
+	url = https://github.com/HYPER12755/supabase-auth.git
+	branch = master
+[submodule "services/realtime"]
+	path = services/realtime
+	url = https://github.com/HYPER12755/supabase-realtime.git
+	branch = main
+[submodule "services/storage"]
+	path = services/storage
+	url = https://github.com/HYPER12755/supabase-storage.git
+	branch = master
+[submodule "services/supavisor"]
+	path = services/supavisor
+	url = https://github.com/HYPER12755/supabase-supavisor.git
+	branch = main
+[submodule "services/postgres"]
+	path = services/postgres
+	url = https://github.com/HYPER12755/supabase-postgres.git
+	branch = develop
+[submodule "services/postgres-meta"]
+	path = services/postgres-meta
+	url = https://github.com/HYPER12755/supabase-postgres-meta.git
+	branch = master
+[submodule "services/edge-runtime"]
+	path = services/edge-runtime
+	url = https://github.com/HYPER12755/supabase-edge-runtime.git
+	branch = main
+[submodule "services/logflare"]
+	path = services/logflare
+	url = https://github.com/HYPER12755/supabase-logflare.git
+	branch = main
+[submodule "services/postgrest"]
+	path = services/postgrest
+	url = https://github.com/HYPER12755/supabase-postgrest.git
+	branch = main
+[submodule "services/centrifugo"]
+	path = services/centrifugo
+	url = https://github.com/HYPER12755/supabase-centrifugo.git
+	branch = master
+[submodule "services/nginx-certbot"]
+	path = services/nginx-certbot
+	url = https://github.com/HYPER12755/supabase-nginx-certbot.git
+	branch = master
+[submodule "services/imgproxy"]
+	path = services/imgproxy
+	url = https://github.com/HYPER12755/supabase-imgproxy.git
+	branch = master
+[submodule "services/vector"]
+	path = services/vector
+	url = https://github.com/HYPER12755/supabase-vector.git
+	branch = master
+[submodule "services/redis"]
+	path = services/redis
+	url = https://github.com/HYPER12755/supabase-redis.git
+	branch = unstable
+[submodule "services/rustfs"]
+	path = services/rustfs
+	url = https://github.com/HYPER12755/supabase-rustfs.git
+	branch = main
+[submodule "services/envoy"]
+	path = services/envoy
+	url = https://github.com/HYPER12755/supabase-envoy.git
+	branch = main
