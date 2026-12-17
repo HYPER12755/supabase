@@ -1,0 +1,14 @@
+<.subheader {assigns}>
+  <:path>
+    ~/<.subheader_path_link live_patch to={~p"/backends"} team={@team}>backends</.subheader_path_link>/<.subheader_path_link live_patch to={~p"/backends/#{@backend.id}"}>
+      {@backend.name}
+    </.subheader_path_link>/edit
+  </:path>
+  <.subheader_link to="https://docs.logflare.app/backends" external={true} text="docs" fa_icon="book" />
+</.subheader>
+
+<section class="mx-auto container">
+  <.backend_form {assigns} />
+  <.live_component :if={@backend.type == :clickhouse} module={LogflareWeb.Backends.QueryClassSettingsComponent} id={"backend-query-class-settings-#{@backend.id}"} backend={@backend} actor={@team_user || @user} />
+  <.live_component :if={@backend.type == :clickhouse and Backends.read_routing_writes_enabled?()} module={LogflareWeb.Backends.ReadClusterOverridesComponent} id={LogflareWeb.Backends.ReadClusterOverridesComponent.dom_id(@backend.id)} backend={@backend} actor={@team_user || @user} />
+</section>

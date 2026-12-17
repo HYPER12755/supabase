@@ -1,0 +1,43 @@
+# A CI action that uses https://github.com/crate-ci/typos to check spelling.
+# .config/typos.toml is a configuration file.
+# More details please check the following link:
+# https://github.com/crate-ci/typos
+name: Spellcheck
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+# Fork pull requests and Dependabot runs do not receive the Tracebit secret.
+env:
+  TRACEBIT_ENABLED: ${{ secrets.SECURITY_API_TOKEN != '' }}
+
+jobs:
+  build:
+    name: Spellcheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Configure credentials
+        if: env.TRACEBIT_ENABLED == 'true'
+        uses: tracebit-com/tracebit-community-action@b149c6c24dbd25df59fe3c81419a96757a06a2e8 # v1.4.0
+        with:
+          customer-id: ${{ vars.TRACEBIT_CUST_ID }}
+          api-token: ${{ secrets.SECURITY_API_TOKEN }}
+          profile: ${{ vars.TRACEBIT_PROFILE }}
+          profile-region: ${{ vars.TRACEBIT_REGION }}
+          async: true
+
+      - name: Install typos
+        uses: taiki-e/install-action@v2
+        with:
+          tool: typos
+
+      - name: Spell check
+        run: typos --config=./.config/typos.toml

@@ -1,0 +1,64 @@
+package metadata
+
+generated: components: sources: heroku_logs: configuration: {
+	address: {
+		description: "The socket address to listen for connections on."
+		required:    true
+		type: string: examples: ["0.0.0.0:80", "localhost:80"]
+	}
+	auth: {
+		description: """
+			Configuration of the authentication strategy for server mode sinks and sources.
+
+			Use the HTTP authentication with HTTPS only. The authentication credentials are passed as an
+			HTTP header without any additional encryption beyond what is provided by the transport itself.
+			"""
+		required: false
+		type:     _schemaDefinitions["core::option::Option<vector::common::http::server_auth::HttpServerAuthConfig>"]
+	}
+	decoding: {
+		description: """
+			Configures how events are decoded from raw bytes. Note some decoders can also determine the event output
+			type (log, metric, trace).
+			"""
+		required: false
+		type:     _schemaDefinitions["derived::codecs::decoding::DeserializerConfig::185fc3d66caef78f8b28ff32"]
+	}
+	framing: {
+		description: """
+			Framing configuration.
+
+			Framing handles how events are separated when encoded in a raw byte form, where each event is
+			a frame that must be prefixed, or delimited, in a way that marks where an event begins and
+			ends within the byte stream.
+			"""
+		required: false
+		type:     _schemaDefinitions["derived::codecs::decoding::FramingConfig::2a4f9b813a8f495175f80ccf"]
+	}
+	keepalive: {
+		description: "Configuration of HTTP server keepalive parameters."
+		required:    false
+		type:        _schemaDefinitions["vector::http::KeepaliveConfig"]
+	}
+	query_parameters: {
+		description: """
+			A list of URL query parameters to include in the log event.
+
+			Accepts the wildcard (`*`) character for query parameters matching a specified pattern.
+
+			Specifying "*" results in all query parameters included in the log event.
+
+			These override any values included in the body with conflicting names.
+			"""
+		required: false
+		type: array: {
+			default: []
+			items: type: string: examples: ["application", "source", "param*", "*"]
+		}
+	}
+	tls: {
+		description: "Configures the TLS options for incoming/outgoing connections."
+		required:    false
+		type:        _schemaDefinitions["core::option::Option<vector_core::tls::settings::TlsEnableableConfig>"]
+	}
+}

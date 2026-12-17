@@ -1,0 +1,28 @@
+name: Setup Nix
+
+description: Installs nix, sets up cachix and installs a subset of tooling.
+
+inputs:
+  authToken:
+    description: Token to pass to cachix
+  tools:
+    description: Tools to install with nix-env -iA <tools>
+
+runs:
+  using: composite
+  steps:
+    - uses: nixbuild/nix-quick-install-action@e0ea8f6061c766e5c1d927cea8be769a1c5108a9 # v36
+      with:
+        nix_conf: |-
+          always-allow-substitutes = true
+          max-jobs = auto
+    - uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
+      with:
+        name: postgrest
+        authToken: ${{ inputs.authToken }}
+        skipPush: ${{ inputs.authToken == '' }}
+    - if: ${{ inputs.tools }}
+      env:
+        TOOLS: ${{ inputs.tools }}
+      run: nix-env -f default.nix -iA $TOOLS
+      shell: bash

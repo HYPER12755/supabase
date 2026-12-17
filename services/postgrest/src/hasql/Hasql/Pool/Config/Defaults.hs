@@ -1,0 +1,36 @@
+module Hasql.Pool.Config.Defaults where
+
+import Hasql.Pool.Observation (Observation)
+import Hasql.Pool.Prelude
+
+import Hasql.Connection.Setting qualified as Connection.Setting
+
+-- |
+-- 3 connections.
+size :: Int
+size = 3
+
+-- |
+-- 10 seconds.
+acquisitionTimeout :: DiffTime
+acquisitionTimeout = 10
+
+-- |
+-- 1 day.
+agingTimeout :: DiffTime
+agingTimeout = 60 * 60 * 24
+
+-- |
+-- 10 minutes.
+idlenessTimeout :: DiffTime
+idlenessTimeout = 60 * 10
+
+-- |
+-- > "postgresql://postgres:postgres@localhost:5432/postgres"
+staticConnectionSettings :: [Connection.Setting.Setting]
+staticConnectionSettings = [Connection.Setting.connection "postgresql://postgres:postgres@localhost:5432/postgres"]
+
+-- |
+-- > const (pure ())
+observationHandler :: Observation -> IO ()
+observationHandler = const (pure ())

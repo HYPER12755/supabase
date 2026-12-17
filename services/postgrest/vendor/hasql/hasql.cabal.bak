@@ -1,0 +1,103 @@
+common base
+  default-language: Haskell2010
+  default-extensions:
+    ApplicativeDo
+    Arrows
+    BangPatterns
+    BlockArguments
+    ConstraintKinds
+    DataKinds
+    DefaultSignatures
+    DeriveFoldable
+    DeriveFunctor
+    DeriveGeneric
+    DeriveTraversable
+    DerivingVia
+    EmptyDataDecls
+    FlexibleContexts
+    FlexibleInstances
+    FunctionalDependencies
+    GADTs
+    GeneralizedNewtypeDeriving
+    ImportQualifiedPost
+    LambdaCase
+    LiberalTypeSynonyms
+    MultiParamTypeClasses
+    MultiWayIf
+    NamedFieldPuns
+    NoImplicitPrelude
+    NoMonomorphismRestriction
+    OverloadedStrings
+    PatternGuards
+    QuasiQuotes
+    RankNTypes
+    RecordWildCards
+    RoleAnnotations
+    ScopedTypeVariables
+    StandaloneDeriving
+    StrictData
+    TupleSections
+    TypeApplications
+    TypeFamilies
+    TypeOperators
+
+common executable
+  import: base
+  ghc-options:
+    -O2
+    -threaded
+    -with-rtsopts=-N
+    -rtsopts
+    -funbox-strict-fields
+
+common test
+  import: base
+  ghc-options:
+    -threaded
+    -with-rtsopts=-N
+
+library testing-kit
+  import: base
+  visibility: private
+  hs-source-dirs: testing-kit
+  exposed-modules:
+    Hasql.TestingKit.Constants
+    Hasql.TestingKit.Preludes.Base
+    Hasql.TestingKit.Statements.BrokenSyntax
+    Hasql.TestingKit.Statements.GenerateSeries
+    Hasql.TestingKit.Statements.WrongDecoder
+    Hasql.TestingKit.TestingDsl
+
+  build-depends:
+    base,
+    bytestring,
+    hasql,
+    transformers,
+    uuid,
+
+test-suite threads-test
+  import: test
+  type: exitcode-stdio-1.0
+  hs-source-dirs: threads-test
+  main-is: Main.hs
+  other-modules: Main.Statements
+  build-depends:
+    hasql,
+    rerebase,
+
+test-suite hspec
+  import: test
+  type: exitcode-stdio-1.0
+  hs-source-dirs: hspec
+  main-is: Main.hs
+  other-modules:
+    Hasql.ConnectionSpec
+    Hasql.PipelineSpec
+
+  build-tool-depends: hspec-discover:hspec-discover
+  build-depends:
+    hasql,
+    hasql:testing-kit,
+    hspec,
+    rerebase >=1 && <2,
+    testcontainers-postgresql >=0.0.1 && <0.1,

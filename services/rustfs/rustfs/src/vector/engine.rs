@@ -1,0 +1,320 @@
+// Copyright 2026 RustFS Team
+// SPDX-License-Identifier: Apache-2.0
+
+//! Strict engine-neutral boundary for S3 Vectors service and pagination layers.
+
+use std::{
+    collections::BTreeMap,
+    num::{NonZeroU8, NonZeroU64, NonZeroUsize},
+    sync::Arc,
+};
+
+use futures::{future::BoxFuture, stream::BoxStream};
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    storage_api::vector::ManagedObjectAccess,
+    table_catalog::{
+        CatalogFormat, CatalogMetadataRef, CatalogName, CatalogResourceIdentity, PreparedCatalogCommit,
+        TableCatalogObjectBackend, VectorCatalogEntry,
+    },
+};
+
+use super::{filter::ValidatedFilter, model::VectorDistanceMetric};
+
+pub(crate) use super::lance::{
+    DatasetError as VectorDatasetError, LanceManifestError as VectorManifestError, LanceNumericProofCache as VectorEngineCache,
+    LanceOperationContext as VectorOperationContext, ManagedManifestObjects as ManagedVectorObjects,
+    ManifestIoLimits as VectorIoLimits, ManifestPrepareRequest as VectorPrepareRequest, ProjectedVector, SearchConfiguration,
+    VectorIndexManifestSpec as VectorIndexSpec, VectorIndexMode, VectorProjection, VectorRecord, decode_initialization_payload,
+    encode_initialization_payload, plan_initial_manifest, validate_record_keys,
+};
+
+/// Opaque snapshot-scoped row locator used by pagination and metadata hydration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct EngineRowLocator(u64);
+
+impl EngineRowLocator {
+    pub(crate) const fn from_raw(value: u64) -> Self {
+        Self(value)
+    }
+
+    pub(crate) const fn into_raw(self) -> u64 {
+        self.0
+    }
+}
+
+/// Engine-neutral ranked candidate returned by `QueryVectors`.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct QueryMatch {
+    pub key: String,
+    pub locator: EngineRowLocator,
+    pub distance_f64: Option<f64>,
+    pub bm25: BTreeMap<String, f32>,
+    pub fused: Option<f64>,
+}
+
+#[async_trait::async_trait]
+pub(crate) trait VectorSnapshotOps: Send + Sync {
+    fn distance_metric(&self) -> VectorDistanceMetric;
+    fn snapshot_version(&self) -> u64;
+    fn snapshot_digest(&self) -> [u8; 32];
+
+    async fn get(&self, keys: &[String], projection: VectorProjection) -> Result<Vec<ProjectedVector>, VectorDatasetError>;
+
+    async fn list_stream(
+        &self,
+        offset: u64,
+        stride: NonZeroU8,
+        projection: VectorProjection,
+    ) -> Result<BoxStream<'static, Result<Vec<ProjectedVector>, VectorDatasetError>>, VectorDatasetError>;
+
+    async fn query_matches(
+        &self,
+        query: Option<&[f32]>,
+        fields: &[(&str, &str)],
+        top_k: NonZeroUsize,
+        filter: Option<ValidatedFilter>,
+    ) -> Result<Vec<QueryMatch>, VectorDatasetError>;
+
+    async fn hydrate_rows(
+        &self,
+        locators: &[EngineRowLocator],
+        projection: VectorProjection,
+    ) -> Result<Vec<ProjectedVector>, VectorDatasetError>;
+}
+
+pub(crate) const fn default_catalog_format() -> CatalogFormat {
+    CatalogFormat::Lance
+}
+
+pub(crate) fn index_from_catalog<B: TableCatalogObjectBackend>(
+    entry: &VectorCatalogEntry,
+) -> Result<VectorIndexSpec, VectorManifestError> {
+    super::lance::LanceManifestAdapter::<B>::index_from_catalog(entry)
+}
+
+pub(crate) struct VectorEngine<B: TableCatalogObjectBackend> {
+    inner: super::lance::LanceManifestAdapter<B>,
+}
+
+impl<B: TableCatalogObjectBackend> VectorEngine<B> {
+    pub(crate) fn new_guarded(
+        context: VectorOperationContext<B>,
+        name: CatalogName,
+        index: VectorIndexSpec,
+        limits: VectorIoLimits,
+        cache: Arc<VectorEngineCache>,
+    ) -> Result<Self, VectorManifestError> {
+        let inner =
+            super::lance::LanceManifestAdapter::new_guarded(context, name, index, limits)?.with_numeric_proof_cache(cache)?;
+        Ok(Self { inner })
+    }
+
+    pub(crate) fn prepare_reserved_initial_manifest<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        request: VectorPrepareRequest,
+        reserved: &'a CatalogMetadataRef,
+    ) -> BoxFuture<'a, Result<PreparedCatalogCommit, VectorManifestError>> {
+        Box::pin(async move {
+            let plan = plan_initial_manifest(&request.parts.resource_identity, &request.index, &request.parts.commit_id).await?;
+            plan.verify_reserved_reference(reserved)?;
+            self.inner.prepare_initial_manifest(access, request, &plan, reserved).await
+        })
+    }
+
+    pub(crate) fn open_catalog_entry<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        entry: &'a VectorCatalogEntry,
+    ) -> BoxFuture<'a, Result<VectorSnapshot<B>, VectorManifestError>> {
+        Box::pin(async move {
+            let snapshot = self.inner.open_catalog_entry(access, entry).await?;
+            Ok(VectorSnapshot { inner: snapshot })
+        })
+    }
+
+    pub(crate) fn open_committed_version<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        resource: &'a CatalogResourceIdentity,
+        version: NonZeroU64,
+    ) -> BoxFuture<'a, Result<VectorSnapshot<B>, VectorManifestError>> {
+        Box::pin(async move {
+            let snapshot = self.inner.open_committed_version(access, resource, version).await?;
+            Ok(VectorSnapshot { inner: snapshot })
+        })
+    }
+
+    pub(crate) fn update_metadata_configuration<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        request: VectorPrepareRequest,
+        fields: BTreeMap<String, Option<String>>,
+    ) -> BoxFuture<'a, Result<SearchConfiguration, VectorDatasetError>> {
+        self.inner.update_metadata_configuration(access, request, fields)
+    }
+
+    pub(crate) fn put_vectors<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        request: VectorPrepareRequest,
+        records: &'a [VectorRecord],
+    ) -> BoxFuture<'a, Result<VectorSnapshot<B>, VectorDatasetError>> {
+        Box::pin(async move {
+            let snapshot = self.inner.put_vectors(access, request, records).await?;
+            Ok(VectorSnapshot { inner: snapshot })
+        })
+    }
+
+    pub(crate) fn delete_vectors<'a>(
+        &'a self,
+        access: &'a ManagedObjectAccess,
+        request: VectorPrepareRequest,
+        keys: &'a [String],
+    ) -> BoxFuture<'a, Result<VectorSnapshot<B>, VectorDatasetError>> {
+        Box::pin(async move {
+            let snapshot = self.inner.delete_vectors(access, request, keys).await?;
+            Ok(VectorSnapshot { inner: snapshot })
+        })
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn pause_query_snapshot(
+        &self,
+        snapshot: &VectorSnapshot<B>,
+        head: &crate::table_catalog::CatalogExpectedHead,
+    ) {
+        self.inner.pause_query_snapshot(&snapshot.inner, head).await;
+    }
+}
+
+pub(crate) struct VectorSnapshot<B: TableCatalogObjectBackend> {
+    inner: super::lance::DatasetSnapshot<B>,
+}
+
+#[async_trait::async_trait]
+impl<B: TableCatalogObjectBackend> VectorSnapshotOps for VectorSnapshot<B> {
+    fn distance_metric(&self) -> VectorDistanceMetric {
+        self.inner.info().index.distance_metric
+    }
+
+    fn snapshot_version(&self) -> u64 {
+        self.inner.info().manifest_version
+    }
+
+    fn snapshot_digest(&self) -> [u8; 32] {
+        *self.inner.info().reference.content_sha256().as_bytes()
+    }
+
+    async fn get(&self, keys: &[String], projection: VectorProjection) -> Result<Vec<ProjectedVector>, VectorDatasetError> {
+        self.inner.get(keys, projection).await
+    }
+
+    async fn list_stream(
+        &self,
+        offset: u64,
+        stride: NonZeroU8,
+        projection: VectorProjection,
+    ) -> Result<BoxStream<'static, Result<Vec<ProjectedVector>, VectorDatasetError>>, VectorDatasetError> {
+        self.inner.list_stream(offset, stride, projection).await
+    }
+
+    async fn query_matches(
+        &self,
+        query: Option<&[f32]>,
+        fields: &[(&str, &str)],
+        top_k: NonZeroUsize,
+        filter: Option<ValidatedFilter>,
+    ) -> Result<Vec<QueryMatch>, VectorDatasetError> {
+        let vector_matches = if let Some(query) = query {
+            self.inner.query_matches(query, top_k, filter.clone()).await?
+        } else {
+            Vec::new()
+        };
+        let vectors: Vec<_> = vector_matches
+            .into_iter()
+            .map(|row| QueryMatch {
+                key: row.key,
+                locator: EngineRowLocator::from_raw(row.row_id),
+                distance_f64: Some(row.distance_f64),
+                bm25: BTreeMap::new(),
+                fused: None,
+            })
+            .collect();
+        if fields.is_empty() {
+            return Ok(vectors);
+        }
+        let text_matches = self.inner.text_matches(fields, top_k, filter).await?;
+        let texts = text_matches.into_iter().map(|row| QueryMatch {
+            key: row.key,
+            locator: EngineRowLocator::from_raw(row.row_id),
+            distance_f64: None,
+            bm25: row.scores,
+            fused: None,
+        });
+        if query.is_none() {
+            return Ok(texts.collect());
+        }
+
+        // Equal weight for the two independent one-based ranks.
+        const RRF_K: f64 = 60.0;
+        let reciprocal = |position: usize| 1.0 / (RRF_K + (position + 1) as f64);
+        let mut merged = BTreeMap::new();
+        for (rank, mut row) in vectors.into_iter().enumerate() {
+            row.fused = Some(reciprocal(rank));
+            merged.insert(row.key.clone(), row);
+        }
+        for (rank, text) in texts.enumerate() {
+            use std::collections::btree_map::Entry;
+            match merged.entry(text.key.clone()) {
+                Entry::Occupied(mut entry) => {
+                    let row = entry.get_mut();
+                    row.bm25 = text.bm25;
+                    *row.fused.get_or_insert(0.0) += reciprocal(rank);
+                }
+                Entry::Vacant(entry) => {
+                    entry.insert(QueryMatch {
+                        fused: Some(reciprocal(rank)),
+                        ..text
+                    });
+                }
+            }
+        }
+        let mut matches: Vec<_> = merged.into_values().collect();
+        matches.sort_unstable_by(|a, b| {
+            b.fused
+                .unwrap_or_default()
+                .total_cmp(&a.fused.unwrap_or_default())
+                .then_with(|| a.key.cmp(&b.key))
+        });
+        matches.truncate(top_k.get());
+        Ok(matches)
+    }
+
+    async fn hydrate_rows(
+        &self,
+        locators: &[EngineRowLocator],
+        projection: VectorProjection,
+    ) -> Result<Vec<ProjectedVector>, VectorDatasetError> {
+        let row_ids: Vec<u64> = locators.iter().map(|locator| locator.into_raw()).collect();
+        self.inner.take_rows(&row_ids, projection).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn engine_row_locator_preserves_transparent_wire_encoding() {
+        let locator = EngineRowLocator::from_raw((42_u64 << 32) | 17);
+        assert_eq!(locator.into_raw(), (42_u64 << 32) | 17);
+        let encoded = serde_json::to_string(&locator).unwrap();
+        assert_eq!(encoded, ((42_u64 << 32) | 17).to_string());
+        let decoded: EngineRowLocator = serde_json::from_str(&encoded).unwrap();
+        assert_eq!(decoded, locator);
+    }
+}

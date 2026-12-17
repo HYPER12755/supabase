@@ -1,0 +1,24 @@
+[Unit]
+Description=AdminAPI
+Requires=network-online.target
+After=network-online.target
+
+StartLimitIntervalSec=0
+StartLimitBurst=0
+
+[Service]
+Type=simple
+ExecStart=/opt/supabase-admin-api
+User=adminapi
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+Environment="AWS_USE_DUALSTACK_ENDPOINT=true"
+{% for env in adminapi_extra_env %}
+Environment="{{ env }}"
+{% endfor %}
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

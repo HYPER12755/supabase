@@ -1,0 +1,116 @@
+[package]
+name = "vector-core"
+version.workspace = true
+authors = ["Vector Contributors <vector@datadoghq.com>"]
+edition = "2024"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+arc-swap = { workspace = true }
+async-trait.workspace = true
+bitmask-enum = { version = "2.2.5", default-features = false }
+bytes = { workspace = true, features = ["serde"] }
+chrono.workspace = true
+chrono-tz.workspace = true
+cidr = { version = "0.3.1", default-features = false, features = ["std"] }
+crossbeam-utils.workspace = true
+derivative.workspace = true
+dyn-clone = { version = "1.0.20", default-features = false }
+enumflags2 = { version = "0.7.12", default-features = false }
+float_eq = { version = "1.0", default-features = false }
+foreign-types = { version = "0.3.2", default-features = false }
+futures.workspace = true
+futures-util = { version = "0.3.29", default-features = false, features = ["std"] }
+indexmap.workspace = true
+inventory.workspace = true
+ipnet = { version = "2", default-features = false, features = ["serde", "std"] }
+lookup = { package = "vector-lookup", path = "../vector-lookup" }
+metrics.workspace = true
+metrics-tracing-context.workspace = true
+metrics-util.workspace = true
+mlua = { workspace = true, optional = true }
+ordered-float.workspace = true
+openssl = { version = "0.10.81", default-features = false, features = ["vendored"] }
+parking_lot = { version = "0.13.0", default-features = false }
+pin-project.workspace = true
+proptest = { workspace = true, optional = true }
+prost-types.workspace = true
+prost.workspace = true
+quanta = { version = "0.13.0", default-features = false }
+regex = { version = "1.12.3", default-features = false, features = ["std", "perf"] }
+rustls.workspace = true
+zmij = { version = "1", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+serde_with.workspace = true
+smallvec = { version = "1", default-features = false, features = ["serde", "const_generics"] }
+snafu.workspace = true
+socket2.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+tokio-openssl = { version = "0.6.5", default-features = false }
+tokio-stream = { workspace = true, features = ["time"] }
+tokio-util = { version = "0.7.0", default-features = false, features = ["time"] }
+toml.workspace = true
+tonic.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+vector-buffers = { path = "../vector-buffers", default-features = false }
+vector-common = { path = "../vector-common" }
+vector-config = { path = "../vector-config" }
+vector-config-common = { path = "../vector-config-common" }
+vrl.workspace = true
+cfg-if.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3.6.0"
+
+[target.'cfg(windows)'.dependencies]
+schannel = "0.1.29"
+
+[build-dependencies]
+prost-build.workspace = true
+
+[dev-dependencies]
+# Test delivery to older Vector receivers independently of SDK Prost features.
+vector-core-proto-013 = { path = "../vector-core-proto-013" }
+strum.workspace = true
+chrono-tz.workspace = true
+criterion = { workspace = true, features = ["html_reports"] }
+env-test-util = "1.0.1"
+futures = { workspace = true, features = ["async-await"] }
+jsonschema.workspace = true
+quickcheck.workspace = true
+quickcheck_macros = "1"
+proptest.workspace = true
+similar-asserts.workspace = true
+tokio-test.workspace = true
+toml.workspace = true
+ndarray = "0.17.2"
+ndarray-stats = "0.7.0"
+noisy_float = "0.2.1"
+rand.workspace = true
+rand_distr.workspace = true
+serde_yaml = { version = "0.9.34", default-features = false }
+serial_test.workspace = true
+mock_instant.workspace = true
+quanta = { version = "0.13.0", default-features = false, features = ["mock"] }
+vector-common = { path = "../vector-common", default-features = false, features = ["test"] }
+
+[features]
+default = []
+lua = ["dep:mlua", "vrl/lua"]
+test = ["vector-common/test", "proptest"]
+# Rustls crypto providers for `tls::install_default_crypto_provider`, preferring Ring when both are
+# enabled. Without either, the embedding application must install a process-wide provider.
+tls-aws-lc = ["rustls/aws-lc-rs", "tonic/tls-aws-lc"]
+tls-ring = ["rustls/ring", "tonic/tls-ring"]
+# Internal typed trace event (RFC 25329). Off by default until a source, transform, or sink consumes it.
+typed-trace = []
+
+[[bench]]
+name = "event"
+path = "benches/event/main.rs"
+harness = false

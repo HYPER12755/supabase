@@ -1,0 +1,30 @@
+name: "unit-tests"
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+      - "master"
+    paths:
+      - "src/scripts/**"
+      - "tests/**"
+  pull_request:
+    branches:
+      - "main"
+      - "master"
+    paths:
+      - "src/scripts/**"
+      - "tests/**"
+
+jobs:
+  bats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Run BATS tests
+        uses: ffurrer2/bats-action@v1.1.0
+        with:
+          args: ./tests
